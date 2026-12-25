@@ -1,0 +1,11 @@
+pending_code = {}
+pending_sessions = {}
+pending_batch_confirm = {}
+pending_poc_negatif = {}
+pending_poc_retry_approval = {}
+pending_chat = {}
+pending_freeform_answer = {}
+pending_external = {}
+pending_verify_code = {}
+pending_delete_confirm = {}
+pending_manual = {}

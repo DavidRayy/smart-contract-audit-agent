@@ -1,0 +1,246 @@
+from telegram import Update, InlineKeyboardButton, InlineKeyboardMarkup
+
+async def start(update, context):
+    u = update.effective_user
+    kb = InlineKeyboardMarkup([
+        [InlineKeyboardButton("Skills", callback_data="skills")],
+        [InlineKeyboardButton("Status", callback_data="status")],
+        [InlineKeyboardButton("Help", callback_data="help")]
+    ])
+    await update.message.reply_text(
+        f"HERMES v6 Audit Bot\n\nHello, {u.first_name}!\n\n"
+        f"Workflow:\n"
+        f"1. /new <name> - create a new audit\n"
+        f"2. Send Solidity code (text or .sol file)\n"
+        f"3. Run the modes in order (see /help)\n\n"
+        f"/help for the full command list",
+        reply_markup=kb
+    )
+
+async def help_cmd(update, context):
+    await update.message.reply_text(
+        "<b>HERMES v6 - Command List</b>\n"
+        "Type /panduan for a full explanation of each mode.\n\n"
+        "<b>1. Start</b>\n"
+        "/start - Main menu\n"
+        "/help - Command list (this one)\n"
+        "/panduan - Full workflow guide\n\n"
+        "<b>2. Audit Setup</b>\n"
+        "/new client job number - Create a new audit\n"
+        "/done_code audit_id - Finalize code after a multi-chunk paste\n"
+        "/generate audit_id - GENERATE new code from requirements\n\n"
+        "<b>3. Preparation</b>\n"
+        "/audit_scope audit_id - SCOPE (coverage + call-graph)\n"
+        "/invariant_define audit_id - INVARIANT-DEFINE\n"
+        "\n<b>3a. Manual Tools</b>\n"
+        "/manual_tools audit_id - Open a session to collect manual tool output (Slither, Aderyn, etc.)\n"
+        "/done_manual audit_id - Save the manual_tools session\n"
+        "/cancel_manual - Cancel the manual_tools session\n"
+        "/show_manual audit_id - Send manual_tools.md as a file\n\n"
+        "<b>3b. Notebook</b>\n"
+        "/catatan audit_id - View the notebook (all stages)\n"
+        "/fix_ok audit_id stage number - Mark a note as fixed\n"
+        "/cabut audit_id stage number - Retract a note\n"
+        "/chat audit_id stage - Debate the result of one stage with the AI\n"
+        "/kirim - Send the chat message to the AI\n"
+        "/done_chat - Close the chat\n"
+        "/redo audit_id stage - Redo a stage using the notes\n\n"
+        "<b>4. Vulnerability Analysis</b>\n"
+        "/audit_review audit_id - REVIEW-AUDIT (internal)\n"
+        "/review_external audit_id - REVIEW-AUDIT via an external model\n"
+        "/audit_invarianttest audit_id - Generate Foundry invariant test code\n"
+        "/run_fuzz audit_id - Run the invariant test just generated\n\n"
+        "<b>5. Finding Validation</b>\n"
+        "/fp_check_external audit_id - FP-CHECK via an external model\n"
+        "/done_fp_check audit_id - Finalize the external FP-CHECK result\n"
+        "/verify_external audit_id [finding_id] - VERIFY via an external model\n"
+        "/done_verify_code audit_id - Finalize the PoC code (VERIFY step 1)\n"
+        "/done_verify audit_id - Finalize the external VERIFY result\n\n"
+        "<b>6. Foundry Execution</b>\n"
+        "/run_poc audit_id - Run the PoC/exploit test\n"
+        "/run_invariant audit_id - Run the real invariant test (forge test)\n"
+        "/sync_code audit_id - Sync the code stage from the .sol file on disk\n\n"
+        "<b>7. Remediation</b>\n"
+        "/audit_fix audit_id - FIX\n"
+        "/invariant_verify audit_id - INVARIANT-VERIFY (after FIX)\n"
+        "/monitor audit_id - MONITOR (post-deployment checklist)\n\n"
+        "<b>8. Reports</b>\n"
+        "/client_report audit_id - CLIENT-REPORT\n"
+        "/approve_and_send audit_id [contact] - Approve and send the client_report with attestation\n"
+        "/bounty_submit audit_id - BOUNTY-SUBMIT\n\n"
+        "<b>9. Template 1B (Governance/Opsec)</b>\n"
+        "/gov_scope audit_id - GOV-SCOPE\n"
+        "/gov_audit audit_id - GOV-AUDIT\n"
+        "/opsec_scope audit_id - OPSEC-SCOPE\n"
+        "/opsec_audit audit_id - OPSEC-AUDIT\n"
+        "/combined_report audit_id - COMBINED-REPORT\n\n"
+        "<b>10. Versions and Diff</b>\n"
+        "/save_base audit_id - Save the current code as base\n"
+        "/diff_review audit_id - DIFF-REVIEW of base vs new version\n\n"
+        "<b>11. Audit Management</b>\n"
+        "/list - List existing audit_ids\n"
+        "/list_findings audit_id - List recorded findings\n"
+        "/delete_audit audit_id - Permanently delete an audit\n\n"
+        "<b>12. System Info</b>\n"
+        "/status - System status\n"
+        "/skills - Skill list\n"
+        "/soul - SOUL.md preview\n"
+        "/token_usage - AI token usage summary\n"
+        "/perf_report - System performance report (admin)\n\n"
+        "<b>13. Validity Tracking</b>\n"
+        "/log_validity_auto audit_id - Auto-detect diajukan/true_positive (Medium+)\n"
+        "/log_validity audit_id diajukan true_positive - Record the validity rate\n"
+        "/validity_stats - Aggregate validity rate across all audits",
+        parse_mode="HTML"
+    )
+
+async def panduan(update, context):
+    await update.message.reply_text(
+        "<b>HERMES v6 - FULL GUIDE</b>\n\n"
+        "This bot has 2 main workflows:\n"
+        "- <b>Template 1A</b>: security audit of on-chain code (smart contracts)\n"
+        "- <b>Template 1B</b>: governance + operational security (opsec) audit\n\n"
+        "The two templates COMPLEMENT each other; neither replaces the other. "
+        "Industry data shows that most of the VALUE lost in crypto comes from "
+        "governance/opsec (Template 1B), not code bugs (Template 1A), so "
+        "do not treat 1B as optional for protocols with a large TVL.\n\n"
+        "Type /panduan again any time to reread this.",
+        parse_mode="HTML"
+    )
+    await update.message.reply_text(
+        "<b>=== TEMPLATE 1A WORKFLOW (CODE AUDIT) ===</b>\n\n"
+        "Recommended command order:\n\n"
+        "1. /new client job number - create a new audit\n"
+        "   (send Solidity code as a message or file; if a long paste splits into several messages, type /done_code when finished)\n"
+        "2. /generate - (optional) generate new code from requirements\n"
+        "3. /audit_scope - map coverage + threat model + call-graph\n"
+        "4. (internal: INVARIANT-DEFINE - define 3-5 protocol invariants)\n"
+        "5. /audit_review - look for vulnerabilities in the code (REVIEW-AUDIT)\n"
+        "   (or /review_external - independent cross-check via an external model)\n"
+        "6. /audit_invarianttest - generate Foundry invariant test code (the AI writes it, not yet run)\n"
+        "7. /run_fuzz - run the invariant test just generated (REQUIRED, not automatic)\n"
+        "8. /fp_check_external - false-positive check via an external model (Claude)\n"
+        "9. /verify_external - independent verification of a finding via an external model\n"
+        "   (2 steps: send the PoC CODE first -> /done_verify_code, then send the RESULT/verdict)\n"
+        "10. /audit_fix - fix the bugs found (FIX)\n"
+        "11. /invariant_verify - re-run the invariant test after the fix, all must PASS\n"
+        "12. /monitor - post-deployment checklist\n"
+        "13. /client_report - assemble all findings into a formal audit report\n"
+        "14. /bounty_submit - turn 1 finding into a bounty submission\n\n"
+        "Extra commands: /save_base (save a base version for diff), "
+        "/diff_review (review only the changed parts), "
+        "/sync_code (sync the 'code' stage from the .sol file on disk - use it "
+        "if the .sol file was edited by hand or FIX extraction failed, before /run_poc)",
+        parse_mode="HTML"
+    )
+    await update.message.reply_text(
+        "<b>=== TEMPLATE 1A MODES ===</b>\n\n"
+        "<b>GENERATE</b>: write new code from requirements, with a built-in "
+        "security checklist (reentrancy, access control, etc.).\n\n"
+        "<b>SCOPE</b>: map all entry points + call-graph + threat model "
+        "BEFORE the audit starts. Required for new or large contracts.\n\n"
+        "<b>INVARIANT-DEFINE</b>: define rules that MUST always hold "
+        "(example: totalSupply == sum of balances). A safety net for interaction "
+        "bugs that a per-function review can miss.\n\n"
+        "<b>REVIEW-AUDIT</b>: the main vulnerability search, using SCOPE + "
+        "invariants + Slither/Aderyn results as references.",
+        parse_mode="HTML"
+    )
+    await update.message.reply_text(
+        "<b>INVARIANT-TEST</b>: generate and run a Foundry invariant test "
+        "to catch interaction bugs between functions.\n\n"
+        "<b>FP-CHECK</b>: systematic verification - try to refute your own finding "
+        "as hard as possible, required for Medium and above.\n\n"
+        "<b>VERIFY</b>: independent verification of 1 specific finding, "
+        "separate from the audit reasoning history. 2 steps: PoC CODE first "
+        "(saved AS IS as .sol via /done_verify_code), then the RESULT/verdict.\n\n"
+        "<b>DIFF-REVIEW</b>: review only the code that changed from the previous "
+        "version, check for regressions.\n\n"
+        "<b>FIX</b>: fix the bugs found, not a total rewrite. "
+        "Root cause + fix code + test case are required.\n\n"
+        "<b>INVARIANT-VERIFY</b>: re-run the invariant test after the fix, "
+        "everything must PASS.",
+        parse_mode="HTML"
+    )
+    await update.message.reply_text(
+        "<b>MONITOR</b>: post-deployment checklist (on-chain monitoring, bug "
+        "bounty, re-audit before upgrades). The AI does not do these, it "
+        "reminds you.\n\n"
+        "<b>CLIENT-REPORT</b>: assemble all final findings into 1 formal audit "
+        "report ready to send to the client.\n\n"
+        "<b>BOUNTY-SUBMIT</b>: turn 1 specific finding that passed VERIFY "
+        "into a submission format (Immunefi/Sherlock/etc.).",
+        parse_mode="HTML"
+    )
+    await update.message.reply_text(
+        "<b>=== TEMPLATE 1B WORKFLOW (GOVERNANCE/OPSEC) ===</b>\n\n"
+        "Run it IN PARALLEL WITH or EARLIER THAN Template 1A for protocols "
+        "with a governance module, large TVL, multisig/KMS, or a bridge.\n\n"
+        "Command order:\n\n"
+        "1. /gov_scope - map the governance attack surface (quorum, timelock, "
+        "source of voting power)\n"
+        "2. /gov_audit - calculate capital-cost-of-attack vs value-at-risk "
+        "(market data REQUIRED: token price, TVL, liquidity, etc.)\n"
+        "3. /opsec_scope - map who holds which keys, critical off-chain "
+        "infrastructure\n"
+        "4. /opsec_audit - check the feasibility of non-code attacks (key management, "
+        "multisig threshold, blind signing, etc.)\n"
+        "5. /combined_report - combine GOV + OPSEC findings + references to "
+        "Template 1A into 1 complete risk picture",
+        parse_mode="HTML"
+    )
+    await update.message.reply_text(
+        "<b>TEMPLATE 1B MODES</b>\n\n"
+        "<b>GOV-SCOPE</b>: map the governance structure - who proposes and votes, "
+        "quorum, timelock, source of voting power (instant via flash loan or "
+        "requires staking time).\n\n"
+        "<b>GOV-AUDIT</b>: calculate the real cost of attacking governance "
+        "(capital-cost-of-attack) against the value of assets that could be drained "
+        "(value-at-risk). If the cost is lower than the value, this is a "
+        "Critical finding even if the code is 'as designed'.\n\n"
+        "<b>OPSEC-SCOPE</b>: map who holds which keys - admin EOA, "
+        "multisig signers, KMS, critical off-chain infrastructure.\n\n"
+        "<b>OPSEC-AUDIT</b>: check human processes - multisig threshold, "
+        "hardware wallet or hot wallet, whether there is out-of-band confirmation. "
+        "This domain CANNOT be validated through a code audit.\n\n"
+        "<b>COMBINED-REPORT</b>: the final 1B deliverable, referenced by the "
+        "1A CLIENT-REPORT as a separate section.",
+        parse_mode="HTML"
+    )
+    await update.message.reply_text(
+        "<b>=== AUDIT MANAGEMENT COMMANDS ===</b>\n\n"
+        "/new client job number - create a new audit (example: /new BankX "
+        "BridgeV2 001)\n\n"
+        "/list - show the 15 latest audits, with ownership tags "
+        "(yours/not yours/shared-legacy)\n\n"
+        "/delete_audit audit_id - PERMANENTLY delete an audit, requires "
+        "2-step confirmation (type the same command again)\n\n"
+        "/save_base audit_id - save the current code version as base "
+        "for a later diff_review\n\n"
+        "/token_usage - AI token usage statistics (total, per "
+        "provider Cloudflare/NVIDIA)\n\n"
+        "/status - check the bot status\n\n"
+        "/skills - list the skill files the bot uses\n\n"
+        "/soul - view the system prompt/soul the bot uses\n\n"
+        "/run_poc audit_id - run the PoC/exploit test via Foundry\n\n"
+        "/run_fuzz audit_id - run the fuzz test via Foundry\n\n"
+        "/log_validity_auto audit_id - auto-detect diajukan/true_positive "
+        "from review.md+fp_check.md+verify.md (Medium and above only), shown "
+        "for confirmation\n\n"
+        "/log_validity audit_id diajukan true_positive - record the validity rate "
+        "manually after VERIFY\n\n"
+        "/validity_stats - aggregate validity rate across all recorded "
+        "audits\n\n"
+        "/panduan - show this guide again any time\n\n"
+        "Results of GENERATE, INVARIANT-TEST, FIX, and external VERIFY are "
+        "automatically extracted into separate .sol files when they contain code blocks.",
+        parse_mode="HTML"
+    )
+
+async def skills(update, context):
+    await update.message.reply_text(
+        "HERMES v6 Skills\n\n"
+        "1. audit-scope-invariant.md\n2. audit-review-invarianttest.md\n"
+        "3. audit-verify-fpcheck.md\n4. audit-fix-monitor.md\n"
+        "5. audit-report-bounty.md\n6. governance-opsec-audit.md\n"
+    )
